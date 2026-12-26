@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PolicyPal</title>
+<style>
+:root{color-scheme:light dark;--ink:#132a3a;--bg:#eef4f5;--card:#fff;--line:#c9dadd;--accent:#0a6c74;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--ink:#e3eef1;--bg:#0e1b22;--card:#162a34;--line:#2b4550;--accent:#55c6cc;--on:#06262a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:44rem;margin:auto;padding:1rem}h1{font-size:1.7rem;line-height:1.25}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:.75rem 0}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;width:100%;margin:.25rem 0}
+button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;cursor:pointer}
+button.alt{background:none;color:var(--accent)}button:disabled{opacity:.5}
+.row{display:flex;gap:.5rem}.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0;padding:.75rem;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.me{margin-left:15%;background:var(--accent);color:var(--on)}#s{min-height:1.6em}
+details{white-space:normal;font-size:.9rem}
+</style></head><body><main>
+<h1>Know what your policy covers before you claim</h1>
+<p id="s" role="status"></p>
+<section id="auth" class="card"><input id="n" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+<div class="row"><button onclick="auth('login')">Log in</button><button class="alt" onclick="auth('register')">Create account</button></div></section>
+<div id="app" hidden>
+<section class="card"><select id="docs" aria-label="Your policies" onchange="history()"></select>
+<input id="f" type="file" accept=".pdf" aria-label="Policy PDF"><div class="row"><button onclick="upload()">Upload policy</button><button class="alt" onclick="removeDoc()">Delete policy</button></div></section>
+<div class="row"><button onclick="tab('chat')">Chat</button><button onclick="tab('claim')">Claim checklist</button><button class="alt" onclick="location.reload()">Log out</button></div>
+<section id="chat"><div id="log" aria-live="polite"></div><input id="q" placeholder="Is cataract surgery covered?" onkeydown="if(event.key=='Enter')ask()"><button onclick="ask()">Ask</button></section>
+<section id="claim" hidden><textarea id="c" rows="4" aria-label="Claim description" placeholder="Describe what happened, when, and the treatment."></textarea><button onclick="checklist()">Get claim checklist</button><div id="res"></div></section>
+<p id="stats"></p></div>
+</main><script>
+let token="";const $=id=>document.getElementById(id);
+async function call(url,body,method="POST"){
+  $("s").textContent="Working…";document.querySelectorAll("button").forEach(b=>b.disabled=true);
+  try{
+    const h=token?{Authorization:"Bearer "+token}:{},form=body instanceof FormData;
+    if(body&&!form)h["Content-Type"]="application/json";
+    const r=await fetch(url,{method,headers:h,body:form?body:body&&JSON.stringify(body)});
+    const d=await r.json().catch(()=>({detail:"Server error. Check the terminal."}));
+    if(!r.ok){$("s").textContent=typeof d.detail=="string"?d.detail:"Check what you entered.";throw new Error("request failed");}
+    $("s").textContent="";return d;
+  }finally{document.querySelectorAll("button").forEach(b=>b.disabled=false);}
+}
+function add(box,text,cls=""){const e=document.createElement("div");e.className="msg "+cls;e.textContent=text;$(box).append(e);e.scrollIntoView({block:"nearest"});return e;}
+function tab(t){$("chat").hidden=t!="chat";$("claim").hidden=t!="claim";}
+function doc(){const id=+$("docs").value;if(!id)$("s").textContent="Upload a policy first.";return id;}
+async function auth(a){token=(await call("/"+a,{name:$("n").value,password:$("p").value})).token;
+  $("auth").hidden=true;$("app").hidden=false;await load();
+  if((await call("/me",null,"GET")).admin){const d=await call("/admin/stats",null,"GET");$("stats").textContent=`Admin: ${d.users} users, ${d.docs} policies, ${d.messages} questions`;}}
+async function load(id){const d=await call("/documents",null,"GET");$("docs").replaceChildren(...d.map(x=>new Option(x.name,x.id)));if(id)$("docs").value=id;await history();}
+async function history(){$("log").replaceChildren();$("res").replaceChildren();const id=+$("docs").value;if(!id)return;
+  for(const m of await call("/history/"+id,null,"GET")){add("log",m.question,"me");add("log",m.answer);}}
+async function upload(){if(!$("f").files[0])return;const fd=new FormData();fd.append("file",$("f").files[0]);await load((await call("/documents",fd)).doc_id);}
+async function removeDoc(){const id=doc();if(!id)return;await call("/documents/"+id,null,"DELETE");await load();}
+async function ask(){const id=doc(),q=$("q").value.trim();if(!id||!q)return;
+  const d=await call("/ask",{doc_id:id,question:q});$("q").value="";add("log",q,"me");const box=add("log",d.answer);
+  for(const s of d.sources){const x=document.createElement("details"),t=document.createElement("summary");t.textContent="Source: page "+s.page;x.append(t,s.text);box.append(x);}}
+async function checklist(){const id=doc();if(!id)return;const d=await call("/claim",{doc_id:id,story:$("c").value});
+  const list=(t,a)=>a.length?t+"\n- "+a.join("\n- ")+"\n\n":"";$("res").replaceChildren();
+  add("res",list("Documents",d.required_documents)+list("Missing details",d.missing_details)+list("Warnings",d.warnings)+d.next_question);}
+</script></body></html>
