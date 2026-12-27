@@ -1,0 +1,17 @@
+[
+ {"q": "Is cataract surgery covered?", "page": 1, "contains": "cataract"},
+ {"q": "What is the room rent limit?", "page": 1, "contains": "1 percent"},
+ {"q": "Are ambulance charges paid?", "page": 1, "contains": "2000"},
+ {"q": "What is the maximum amount payable for cataract per eye?", "page": 1, "contains": "40000"},
+ {"q": "How long must I wait before cataract surgery is covered?", "page": 2, "contains": "24 months"},
+ {"q": "What is the waiting period for diabetes?", "page": 2, "contains": "36 months"},
+ {"q": "When are maternity expenses covered?", "page": 2, "contains": "48 months"},
+ {"q": "Is dental treatment covered?", "page": 3, "contains": "Dental"},
+ {"q": "Will the policy pay for my spectacles?", "page": 3, "contains": "Spectacles"},
+ {"q": "Is cosmetic surgery covered?", "page": 3, "contains": "Cosmetic"},
+ {"q": "What is the deadline to submit a reimbursement claim?", "page": 4, "contains": "30 days of discharge"},
+ {"q": "Which documents are required for a claim?", "page": 4, "contains": "discharge summary"},
+ {"q": "How soon must I inform the insurer about an emergency?", "page": 4, "contains": "48 hours"},
+ {"q": "Does it cover overseas holiday flight cancellation?", "page": null, "contains": null},
+ {"q": "What is the premium for next year?", "page": null, "contains": null}
+]

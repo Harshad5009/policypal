@@ -1,0 +1,29 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: {POSTGRES_USER: policypal, POSTGRES_PASSWORD: policypal, POSTGRES_DB: policypal}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U policypal" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m pytest -q
+        env: {TEST_DATABASE_URL: "postgresql://policypal:policypal@localhost:5432/policypal"}
+      - run: python -m eval.run_eval
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: cd frontend && npm ci && npm run build

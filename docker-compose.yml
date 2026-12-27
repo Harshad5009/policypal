@@ -1,0 +1,22 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: policypal
+      POSTGRES_PASSWORD: policypal   # change before deploying publicly
+      POSTGRES_DB: policypal
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policypal"]
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://policypal:policypal@db:5432/policypal
+    ports: ["8000:8000"]
+    volumes: [appdata:/data]
+    depends_on:
+      db: {condition: service_healthy}
+volumes: {pgdata: {}, appdata: {}}
