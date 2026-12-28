@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "https://policypal-6h0k.onrender.com/$1" }
+  ]
+}
